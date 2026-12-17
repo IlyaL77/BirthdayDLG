@@ -966,15 +966,15 @@ function orderHTML(idx,e){
 var o=e.o, k=key(o), st=ST[k]||{}, ph=(can('viewPhotos')?(PHOTOS[k]||[]):[]);
 var warn=can('seeMoney')&&moneyMismatch(o);
 var h='<div class="o'+(e.ghost?' gh':'')+(warn?' moneywarn':'')+'">';
-h+='<h4 onclick="openStatusModal('+idx+')">'+esc(o.customer||'Заказ');
+h+='<h4 onclick="openStatusModal('+idx+')">'+esc(o.orderNum?('№ '+o.orderNum):(o.customer||'Заказ'));
 if(canAnyStatus()){
 h+=statusTextOf(o);
 if(warn)h+='<span class="tag wtag">⚠️ расхождение сумм</span>';
 if(e.ghost)h+='<span class="tag mtag">перенесён с '+fmtO(o)+'</span>';
-else if(o.moved)h+='<span class="tag mtag">'+(o.moveTo?'перенос на '+fmtMT(o):'перенесён')+'</span>';
 }
 h+='</h4>';
-if(canAnyStatus()&&!st.done)h+='<div class="hint">Нажмите на имя заказа, чтобы указать или изменить статус</div>';
+if(canAnyStatus()&&!st.done)h+='<div class="hint">Нажмите на номер заказа, чтобы указать или изменить статус</div>';
+  if(o.movedInfo)h+='<span class="tag mtag">'+esc(o.movedInfo)+'</span>';
 if(DIRCOM[k]){
 h+='<div class="money warn" onclick="showDirComment('+idx+')">❗ Комментарий руководителя: '+esc(DIRCOM[k].text)+'</div>';
 }
