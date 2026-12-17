@@ -303,7 +303,7 @@ h1{font-size:18px;padding-right:52px}
 <input type="file" id="fileinp" accept="image/*" style="display:none" onchange="handleFile(this.files[0])">
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbw-lnLXcFrIeNeO6AlhmCWSsWWJ3k4VdpjwtTU3a4-qK6L5nbpO4j7kjxgTW9bzhOqTew/exec';
-var TG_BOT_LINK='https://t.me/ИМЯ_ВАШЕГО_БОТА'; // ← замените на ссылку вашего бота
+var TG_BOT_LINK='https://t.me/birthdaydlgbot'; // ← замените на ссылку вашего бота
 function apiCall(action, args, onOk, onErr){
   fetch(API_URL, {method:'POST', body:JSON.stringify({action:action, args:args||[]})})
     .then(function(r){return r.json();})
