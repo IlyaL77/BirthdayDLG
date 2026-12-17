@@ -360,8 +360,8 @@ function ensureAudio(){
 document.addEventListener('click',function(){ensureAudio();});
 function initSound() {
     try {
-        if (typeof google === 'undefined' || !google.script || !google.script.run) return;
-        google.script.run.withSuccessHandler(function(b) {
+        if (typeof google === 'undefined' || !google.script || !apiCall) return;
+        apiCall.withSuccessHandler(function(b) {
             if (b && b.length > 100) {
                 SOUND_SOURCES.unshift('data:audio/mpeg;base64,' + b);
                 console.log("Звук загружен успешно");
@@ -549,7 +549,7 @@ if(e)e.stopPropagation();
 for(var i=0;i<NOTIFS.length;i++)if(NOTIFS[i].id===id)NOTIFS[i].read=true;
 renderNotifs();
 if(document.getElementById('notifpanel').style.display==='block')buildNotifPanel();
-google.script.run.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();})
+apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();})
 .withFailureHandler(function(e){}).markNotifRead(AUTH?AUTH.token:null,id);
 }
 function delOneNotif(id,e){
@@ -557,7 +557,7 @@ if(e)e.stopPropagation();
 NOTIFS=NOTIFS.filter(function(n){return n.id!==id;});
 renderNotifs();
 buildNotifPanel();
-google.script.run.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();buildNotifPanel();})
+apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();buildNotifPanel();})
 .withFailureHandler(function(err){setMsg('Ошибка удаления: '+(err&&err.message||err),'err');}).deleteNotif(AUTH?AUTH.token:null,id);
 }
 function clearNotifsAll(){
@@ -565,7 +565,7 @@ if(!confirm('Очистить все уведомления этого акка�
 NOTIFS=[];
 renderNotifs();
 buildNotifPanel();
-google.script.run.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){NOTIFS=[];}renderNotifs();buildNotifPanel();})
+apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){NOTIFS=[];}renderNotifs();buildNotifPanel();})
 .withFailureHandler(function(e){setMsg('Ошибка очистки: '+(e&&e.message||e),'err');}).clearNotifications(AUTH?AUTH.token:null);
 }
 function removeToast(d){if(d&&d.parentNode)d.parentNode.removeChild(d);}
@@ -645,7 +645,7 @@ function closeProfile(){document.getElementById('profov').className='overlay';}
 function saveName(){
 var nm=document.getElementById('pfname').value.trim();
 var err=document.getElementById('pfnerr');
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){err.textContent=r.msg||'';return;}
 ME.name=r.name;
@@ -658,7 +658,7 @@ var o=document.getElementById('pfold').value, n1=document.getElementById('pfnew'
 var err=document.getElementById('pferr');
 err.style.color='';
 if(n1!==n2){err.textContent='Новые пароли не совпадают';return;}
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){err.textContent=r.msg||'';return;}
 err.style.color='#1a6b2a'; err.textContent='Пароль изменён';
@@ -677,9 +677,9 @@ gateRequest();
 }
 
 function load(){
-if(typeof google==='undefined'||!google.script||!google.script.run){setMsg('Страница открыта вне Apps Script — используйте ссылку веб-приложения.','err');return;}
+if(typeof google==='undefined'||!google.script||!apiCall){setMsg('Страница открыта вне Apps Script — используйте ссылку веб-приложения.','err');return;}
 setMsg('Загружаю…','ok');
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r;
 try{r=JSON.parse(j);}catch(e){setMsg('Ошибка разбора данных: '+e.message,'err');return;}
 ME=r.me||{role:'guest',email:'',name:'',perms:{}};
@@ -721,16 +721,16 @@ fullReload();
 },300000);
 }
 function fullReload(){
-if(typeof google==='undefined'||!google.script||!google.script.run)return;
-google.script.run.withSuccessHandler(function(j){
+if(typeof google==='undefined'||!google.script||!apiCall)return;
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){return;}
 if(!ME||r.role!==ME.role)return;
 applyData(r);
 }).withFailureHandler(function(e){}).getOrders(AUTH?AUTH.token:null);
 }
 function poll(){
-if(typeof google==='undefined'||!google.script||!google.script.run)return;
-google.script.run.withSuccessHandler(function(j){
+if(typeof google==='undefined'||!google.script||!apiCall)return;
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){return;}
 if(!ME||r.role!==ME.role)return;
 var wasModal=(document.getElementById('ov').className.indexOf('on')!==-1);
@@ -786,7 +786,7 @@ showGate('<h2>Вход администратора</h2>'+
 }
 function reqAccess(){
 var em=document.getElementById('em').value, nm=document.getElementById('nm').value, pw=document.getElementById('pw1').value;
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg||'';return;}
 saveAuth({email:em.toLowerCase(),token:r.token,name:nm.trim()});
@@ -796,7 +796,7 @@ gatePersonalLink(em.toLowerCase(),nm.trim());
 }
 function doLogin(){
 var em=document.getElementById('lem').value, pw=document.getElementById('lpw').value;
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg||'';return;}
 saveAuth({email:em.toLowerCase(),token:r.token,name:r.name||''});
@@ -805,7 +805,7 @@ load();
 }).withFailureHandler(function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');}).userLogin(em,pw);
 }
 function doAdmin(){
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg;return;}
 saveAuth({token:r.token,role:'admin',name:'администратор'});
@@ -1004,7 +1004,7 @@ function saveDirComment(){
 if(DC===null)return;
 var o=OS_LIST[DC].o;
 var t=document.getElementById('dctext').value.trim();
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('dcerr').textContent=r.msg||'Ошибка';return;}
 DIRCOM[key(o)]={text:t,by:ME.name||'руководитель'};
@@ -1016,7 +1016,7 @@ closeDirEdit();build();if(curDay!==null)buildModal();
 function delDirComment(){
 if(DC===null)return;
 var o=OS_LIST[DC].o;
-google.script.run.withSuccessHandler(function(){
+apiCall.withSuccessHandler(function(){
 delete DIRCOM[key(o)];
 setMsg('Комментарий руководителя удалён','ok');
 closeDirEdit();build();if(curDay!==null)buildModal();
@@ -1042,7 +1042,7 @@ if(!val){closeFinCheck();return;}
 var o=OS_LIST[FC].o, k=key(o);
 var chk=document.getElementById('fck').checked;
 var txt=document.getElementById('fctext').value.trim();
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('fcerr').textContent=r.msg||'Ошибка';return;}
 ST[k]=r.st||ST[k];
@@ -1064,7 +1064,7 @@ function doAddComment(){
 if(CM===null)return;
 var o=OS_LIST[CM].o;
 var t=document.getElementById('cmtext').value.trim();
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('cmerr').textContent=r.msg||'Ошибка';return;}
 setMsg('Комментарий отправлен','ok');
@@ -1172,7 +1172,7 @@ function applyStep(k,s,cust){
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Сохраняю статус…','ok');
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){
@@ -1223,7 +1223,7 @@ var k=WZ.k, o=OS_LIST[WZ.idx].o;
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Возвращаю статус…','ok');
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){
@@ -1254,7 +1254,7 @@ function applyDone(k,cust){
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Сохраняю…','ok');
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){ST[k]=r.st;setMsg('','');closeStatusModal();build();if(curDay!==null)buildModal();}
@@ -1286,7 +1286,7 @@ var boxes=document.querySelectorAll('#rbody input[type="checkbox"]');
 var parts=[];
 boxes.forEach(function(b){if(b.checked&&b.value!=='fin')parts.push(b.value);});
 if(!parts.length){closeReset();return;}
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){ST[k]=r.st;setMsg('Статусы сброшены','ok');build();buildModal();}
 closeReset();
@@ -1322,7 +1322,7 @@ shop=PENDING.step?PENDING.step.shop:'';
 via=PENDING.type==='done'?'done':'set';
 }
 setMsg('Загружаю фото…','ok');
-google.script.run.withSuccessHandler(function(arr){
+apiCall.withSuccessHandler(function(arr){
 setMsg('','');
 PHOTOS[k]=JSON.parse(arr);
 if(PENDING){
@@ -1340,14 +1340,14 @@ if(e)e.stopPropagation();
 if(!can('fullAccess'))return;
 if(!confirm('Удалить это фото?'))return;
 var k=key(OS_LIST[idx].o);
-google.script.run.withSuccessHandler(function(arr){
+apiCall.withSuccessHandler(function(arr){
 PHOTOS[k]=JSON.parse(arr); buildModal(); build();
 }).withFailureHandler(function(err){setMsg('Ошибка удаления: '+err,'err');}).deletePhoto(AUTH?AUTH.token:null,k,id);
 }
 function reqPhotoDel(idx,id,e){
 if(e)e.stopPropagation();
 var k=key(OS_LIST[idx].o);
-google.script.run.withSuccessHandler(function(){
+apiCall.withSuccessHandler(function(){
 setMsg('Запрос на удаление отправлен администратору','ok');
 }).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).requestPhotoDelete(AUTH?AUTH.token:null,k,id,OS_LIST[idx].o.customer||'');
 }
@@ -1355,7 +1355,7 @@ setMsg('Запрос на удаление отправлен администр
 // ===== пользователи и роли (только администратор) =====
 function openUsers(){
 if(ME.role!=='admin'){setMsg('Управление пользователями доступно только администратору','err');return;}
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var users; try{users=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 USERS=users;
 var pend=[], rest=[];
@@ -1387,19 +1387,19 @@ document.getElementById('ov').className='overlay on';
 function saveRole(email){
 var sel=document.getElementById('rl_'+email.replace(/[^a-z0-9]/gi,'_'));
 if(!sel)return;
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(r.ok){USERS=r.users;setMsg('Роль назначена','ok');openUsers();}
 }).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).setUserRole(AUTH?AUTH.token:null,email,sel.value);
 }
 function blockUser(email){
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 try{USERS=JSON.parse(j);openUsers();}catch(e){}
 }).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).toggleBlock(AUTH?AUTH.token:null,email);
 }
 function delUser(email){
 if(!confirm('Удалить пользователя '+email+' из списка?'))return;
-google.script.run.withSuccessHandler(function(j){
+apiCall.withSuccessHandler(function(j){
 try{USERS=JSON.parse(j);openUsers();}catch(e){}
 }).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).deleteUser(AUTH?AUTH.token:null,email);
 }
