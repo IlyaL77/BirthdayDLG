@@ -315,6 +315,11 @@ function apiCall(action, args, onOk, onErr){
 }
 var DATA=[], ST={}, PHOTOS={}, USERS=null, ME=null, Y=2026, M=11, curIdx=-1, AUTH=null, curDay=null, pollTimer=null, fullTimer=null, NOTIFS=[], KNOWN_IDS={}, PENDING=null, DIRCOM={}, RESET_IDX=null, WEEKEND_D=null, WZ=null, FC=null, CM=null, DC=null, notificationPermission=null;
 var SAVING={};
+var START_DATE=null;
+(function(){
+  var m=location.search.match(/[?&]d=(\d{4})-(\d{2})-(\d{2})/);
+  if(m)START_DATE={y:+m[1],m:(+m[2])-1,d:+m[3]};
+})();
 var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var SHOPS={kc:{short:'КЦ',name:'Кондитерский цех',lvl:['','КЦ — принят цехом','КЦ — заказ готов','🎂 тортик — КЦ'],ico:'🎂',col:'#a3591d',bg:'#fde4cf',
   img1:'<span class="stimg" data-tip="Кондитерский цех — принят"><span class="sticker st-red">🎂</span><span class="tip">Кондитерский цех — принят</span></span>',
@@ -741,6 +746,7 @@ meBar();
 renderNotifs();
 if(document.getElementById('notifpanel').style.display==='block')buildNotifPanel();
 if(DATA.length){M=DATA[0].m;Y=DATA[0].y;}
+if(START_DATE){M=START_DATE.m;Y=START_DATE.y;START_DATE=null;}
 build();
 var modalOn=(document.getElementById('ov').className.indexOf('on')!==-1);
 if(modalOn&&curDay!==null)buildModal();
