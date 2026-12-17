@@ -220,7 +220,7 @@ h1{font-size:18px;padding-right:52px}
 <div class="stat" id="stat"></div>
 </div>
 <div class="cal" id="cal"></div>
-<div style="margin-top:8px;font-size:11px;color:#b09a7e"><span class="live" id="livedot"></span>обновляется автоматически каждые 15 секунд · версия скрипта: 2026.12.17-04</div>
+<div style="margin-top:8px;font-size:11px;color:#b09a7e"><span class="live" id="livedot"></span>обновляется автоматически каждые 15 секунд · версия скрипта: 2026.12.17-05</div>
 </div>
 <div id="gate" style="display:none"></div>
 <div class="overlay" id="ov" onclick="if(event.target===this)closeModal()">
@@ -301,6 +301,17 @@ h1{font-size:18px;padding-right:52px}
 <div class="toasts" id="toasts"></div>
 <input type="file" id="fileinp" accept="image/*" style="display:none" onchange="handleFile(this.files[0])">
 <script>
+var API_URL='https://script.google.com/macros/s/AKfycbw-lnLXcFrIeNeO6AlhmCWSsWWJ3k4VdpjwtTU3a4-qK6L5nbpO4j7kjxgTW9bzhOqTew/exec';
+function apiCall(action, args, onOk, onErr){
+  fetch(API_URL, {method:'POST', body:JSON.stringify({action:action, args:args||[]})})
+    .then(function(r){return r.json();})
+    .then(function(w){
+      if(!w.ok){ if(onErr) onErr({message:w.msg||'Ошибка сервера'}); return; }
+      if(onOk) onOk(w.data);
+    })
+    .catch(function(e){ if(onErr) onErr(e); });
+}
+
 var DATA=[], ST={}, PHOTOS={}, USERS=null, ME=null, Y=2026, M=11, curIdx=-1, AUTH=null, curDay=null, pollTimer=null, fullTimer=null, NOTIFS=[], KNOWN_IDS={}, PENDING=null, DIRCOM={}, RESET_IDX=null, WEEKEND_D=null, WZ=null, FC=null, CM=null, DC=null, notificationPermission=null;
 var SAVING={};
 var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -360,8 +371,8 @@ function ensureAudio(){
 document.addEventListener('click',function(){ensureAudio();});
 function initSound() {
     try {
-        if (typeof google === 'undefined' || !google.script || !apiCall) return;
-        apiCall.withSuccessHandler(function(b) {
+        if (!API_URL) return;
+        apiCall('getSoundB64', [], function(b) {
             if (b && b.length > 100) {
                 SOUND_SOURCES.unshift('data:audio/mpeg;base64,' + b);
                 console.log("Звук загружен успешно");
@@ -369,10 +380,10 @@ function initSound() {
                 console.error("Ошибка получения звука:", b);
                 playFallbackSound(); // Воспроизводим резервный звук
             }
-        }).withFailureHandler(function(err) {
+        }, function(err) {
             console.error("Ошибка загрузки звука:", err);
             playFallbackSound();
-        }).getSoundB64();
+        })
     } catch (e) {
         console.error("Ошибка инициализации звука:", e);
         playFallbackSound();
@@ -428,7 +439,7 @@ function sysNotify(n) {
         console.log("Попытка показать уведомление:", n);
         new Notification(n.text, {
             body: fmtTs(n.ts),
-            icon: 'path-to-icon.png' // Добавьте иконку, если нужно
+            
         });
     } catch (e) {
         console.error("Ошибка при отправке уведомления:", e);
@@ -549,24 +560,21 @@ if(e)e.stopPropagation();
 for(var i=0;i<NOTIFS.length;i++)if(NOTIFS[i].id===id)NOTIFS[i].read=true;
 renderNotifs();
 if(document.getElementById('notifpanel').style.display==='block')buildNotifPanel();
-apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();})
-.withFailureHandler(function(e){}).markNotifRead(AUTH?AUTH.token:null,id);
+apiCall('markNotifRead', [AUTH?AUTH.token:null,id], function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();}, function(e){})
 }
 function delOneNotif(id,e){
 if(e)e.stopPropagation();
 NOTIFS=NOTIFS.filter(function(n){return n.id!==id;});
 renderNotifs();
 buildNotifPanel();
-apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();buildNotifPanel();})
-.withFailureHandler(function(err){setMsg('Ошибка удаления: '+(err&&err.message||err),'err');}).deleteNotif(AUTH?AUTH.token:null,id);
+apiCall('deleteNotif', [AUTH?AUTH.token:null,id], function(j){try{NOTIFS=JSON.parse(j);}catch(e){}renderNotifs();buildNotifPanel();}, function(err){setMsg('Ошибка удаления: '+(err&&err.message||err),'err');})
 }
 function clearNotifsAll(){
 if(!confirm('Очистить все уведомления этого аккаунта?'))return;
 NOTIFS=[];
 renderNotifs();
 buildNotifPanel();
-apiCall.withSuccessHandler(function(j){try{NOTIFS=JSON.parse(j);}catch(e){NOTIFS=[];}renderNotifs();buildNotifPanel();})
-.withFailureHandler(function(e){setMsg('Ошибка очистки: '+(e&&e.message||e),'err');}).clearNotifications(AUTH?AUTH.token:null);
+apiCall('clearNotifications', [AUTH?AUTH.token:null], function(j){try{NOTIFS=JSON.parse(j);}catch(e){NOTIFS=[];}renderNotifs();buildNotifPanel();}, function(e){setMsg('Ошибка очистки: '+(e&&e.message||e),'err');})
 }
 function removeToast(d){if(d&&d.parentNode)d.parentNode.removeChild(d);}
 function showToast(n){
@@ -645,25 +653,25 @@ function closeProfile(){document.getElementById('profov').className='overlay';}
 function saveName(){
 var nm=document.getElementById('pfname').value.trim();
 var err=document.getElementById('pfnerr');
-apiCall.withSuccessHandler(function(j){
+apiCall('updateMyName', [AUTH?AUTH.token:null,nm], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){err.textContent=r.msg||'';return;}
 ME.name=r.name;
 err.style.color='#1a6b2a'; err.textContent='ФИО сохранено';
 meBar();
-}).withFailureHandler(function(e){err.textContent='Ошибка: '+(e&&e.message||e);}).updateMyName(AUTH?AUTH.token:null,nm);
+}, function(e){err.textContent='Ошибка: '+(e&&e.message||e);})
 }
 function savePass(){
 var o=document.getElementById('pfold').value, n1=document.getElementById('pfnew').value, n2=document.getElementById('pfnew2').value;
 var err=document.getElementById('pferr');
 err.style.color='';
 if(n1!==n2){err.textContent='Новые пароли не совпадают';return;}
-apiCall.withSuccessHandler(function(j){
+apiCall('changeMyPass', [AUTH?AUTH.token:null,o,n1], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){err.textContent=r.msg||'';return;}
 err.style.color='#1a6b2a'; err.textContent='Пароль изменён';
 setTimeout(closeProfile,1200);
-}).withFailureHandler(function(e){err.textContent='Ошибка: '+(e&&e.message||e);}).changeMyPass(AUTH?AUTH.token:null,o,n1);
+}, function(e){err.textContent='Ошибка: '+(e&&e.message||e);})
 }
 function switchUser(){
 dropAuth();
@@ -677,9 +685,9 @@ gateRequest();
 }
 
 function load(){
-if(typeof google==='undefined'||!google.script||!apiCall){setMsg('Страница открыта вне Apps Script — используйте ссылку веб-приложения.','err');return;}
+if(!API_URL){setMsg('Не задан адрес API. Проверьте API_URL в начале скрипта.','err');return;}
 setMsg('Загружаю…','ok');
-apiCall.withSuccessHandler(function(j){
+apiCall('getOrders', [AUTH?AUTH.token:null], function(j){
 var r;
 try{r=JSON.parse(j);}catch(e){setMsg('Ошибка разбора данных: '+e.message,'err');return;}
 ME=r.me||{role:'guest',email:'',name:'',perms:{}};
@@ -691,7 +699,7 @@ setMsg('','');
 applyData(r);
 initSound();
 startPolling();
-}).withFailureHandler(function(e){setMsg('Ошибка скрипта: '+(e&&e.message||e),'err');}).getOrders(AUTH?AUTH.token:null);
+}, function(e){setMsg('Ошибка скрипта: '+(e&&e.message||e),'err');})
 }
 
 function applyData(r){
@@ -721,16 +729,16 @@ fullReload();
 },300000);
 }
 function fullReload(){
-if(typeof google==='undefined'||!google.script||!apiCall)return;
-apiCall.withSuccessHandler(function(j){
+if(!API_URL)return;
+apiCall('getOrders', [AUTH?AUTH.token:null], function(j){
 var r; try{r=JSON.parse(j);}catch(e){return;}
 if(!ME||r.role!==ME.role)return;
 applyData(r);
-}).withFailureHandler(function(e){}).getOrders(AUTH?AUTH.token:null);
+}, function(e){})
 }
 function poll(){
-if(typeof google==='undefined'||!google.script||!apiCall)return;
-apiCall.withSuccessHandler(function(j){
+if(!API_URL)return;
+apiCall('getUpdates', [AUTH?AUTH.token:null], function(j){
 var r; try{r=JSON.parse(j);}catch(e){return;}
 if(!ME||r.role!==ME.role)return;
 var wasModal=(document.getElementById('ov').className.indexOf('on')!==-1);
@@ -744,7 +752,7 @@ build();
 if(wasModal&&curDay!==null)buildModal();
 initTips();
 }
-}).withFailureHandler(function(e){}).getUpdates(AUTH?AUTH.token:null);
+}, function(e){})
 }
 document.addEventListener('visibilitychange', function() {
 if(document.visibilityState==='visible'){
@@ -786,31 +794,31 @@ showGate('<h2>Вход администратора</h2>'+
 }
 function reqAccess(){
 var em=document.getElementById('em').value, nm=document.getElementById('nm').value, pw=document.getElementById('pw1').value;
-apiCall.withSuccessHandler(function(j){
+apiCall('requestAccess', [em,nm,pw], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg||'';return;}
 saveAuth({email:em.toLowerCase(),token:r.token,name:nm.trim()});
 ME={role:r.role,email:em.toLowerCase(),name:nm.trim(),perms:{}};
 gatePersonalLink(em.toLowerCase(),nm.trim());
-}).withFailureHandler(function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');}).requestAccess(em,nm,pw);
+}, function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');})
 }
 function doLogin(){
 var em=document.getElementById('lem').value, pw=document.getElementById('lpw').value;
-apiCall.withSuccessHandler(function(j){
+apiCall('userLogin', [em,pw], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg||'';return;}
 saveAuth({email:em.toLowerCase(),token:r.token,name:r.name||''});
 ME={role:r.role,email:em.toLowerCase(),name:r.name||'',perms:{}};
 load();
-}).withFailureHandler(function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');}).userLogin(em,pw);
+}, function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');})
 }
 function doAdmin(){
-apiCall.withSuccessHandler(function(j){
+apiCall('adminLogin', [document.getElementById('pw').value], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){var ge=document.getElementById('gerr');if(ge)ge.textContent=r.msg;return;}
 saveAuth({token:r.token,role:'admin',name:'администратор'});
 load();
-}).withFailureHandler(function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');}).adminLogin(document.getElementById('pw').value);
+}, function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');})
 }
 function gatePersonalLink(em,nm){
 var link=location.href.split('#')[0];
@@ -1004,24 +1012,22 @@ function saveDirComment(){
 if(DC===null)return;
 var o=OS_LIST[DC].o;
 var t=document.getElementById('dctext').value.trim();
-apiCall.withSuccessHandler(function(j){
+apiCall('setDirComment', [AUTH?AUTH.token:null,key(o),t,o.customer||''], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('dcerr').textContent=r.msg||'Ошибка';return;}
 DIRCOM[key(o)]={text:t,by:ME.name||'руководитель'};
 setMsg('Комментарий руководителя сохранён','ok');
 closeDirEdit();build();if(curDay!==null)buildModal();
-}).withFailureHandler(function(e){document.getElementById('dcerr').textContent='Ошибка: '+(e&&e.message||e);})
-.setDirComment(AUTH?AUTH.token:null,key(o),t,o.customer||'');
+}, function(e){document.getElementById('dcerr').textContent='Ошибка: '+(e&&e.message||e);})
 }
 function delDirComment(){
 if(DC===null)return;
 var o=OS_LIST[DC].o;
-apiCall.withSuccessHandler(function(){
+apiCall('setDirComment', [AUTH?AUTH.token:null,key(o),'',o.customer||''], function(){
 delete DIRCOM[key(o)];
 setMsg('Комментарий руководителя удалён','ok');
 closeDirEdit();build();if(curDay!==null)buildModal();
-}).withFailureHandler(function(e){document.getElementById('dcerr').textContent='Ошибка: '+(e&&e.message||e);})
-.setDirComment(AUTH?AUTH.token:null,key(o),'',o.customer||'');
+}, function(e){document.getElementById('dcerr').textContent='Ошибка: '+(e&&e.message||e);})
 }
 
 // ===== сверка с финансовым отчётом =====
@@ -1042,14 +1048,13 @@ if(!val){closeFinCheck();return;}
 var o=OS_LIST[FC].o, k=key(o);
 var chk=document.getElementById('fck').checked;
 var txt=document.getElementById('fctext').value.trim();
-apiCall.withSuccessHandler(function(j){
+apiCall('setFinCheck', [AUTH?AUTH.token:null,k,chk,txt,o.customer||''], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('fcerr').textContent=r.msg||'Ошибка';return;}
 ST[k]=r.st||ST[k];
 setMsg('Сверка сохранена','ok');
 closeFinCheck();build();if(curDay!==null)buildModal();
-}).withFailureHandler(function(e){document.getElementById('fcerr').textContent='Ошибка: '+(e&&e.message||e);})
-.setFinCheck(AUTH?AUTH.token:null,k,chk,txt,o.customer||'');
+}, function(e){document.getElementById('fcerr').textContent='Ошибка: '+(e&&e.message||e);})
 }
 
 // ===== комментарий сотрудника =====
@@ -1064,13 +1069,12 @@ function doAddComment(){
 if(CM===null)return;
 var o=OS_LIST[CM].o;
 var t=document.getElementById('cmtext').value.trim();
-apiCall.withSuccessHandler(function(j){
+apiCall('addStatusComment', [AUTH?AUTH.token:null,key(o),t,o.customer||''], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(!r.ok){document.getElementById('cmerr').textContent=r.msg||'Ошибка';return;}
 setMsg('Комментарий отправлен','ok');
 closeCm();
-}).withFailureHandler(function(e){document.getElementById('cmerr').textContent='Ошибка: '+(e&&e.message||e);})
-.addStatusComment(AUTH?AUTH.token:null,key(o),t,o.customer||'');
+}, function(e){document.getElementById('cmerr').textContent='Ошибка: '+(e&&e.message||e);})
 }
 
 // ===== пошаговое окно статусов =====
@@ -1172,7 +1176,7 @@ function applyStep(k,s,cust){
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Сохраняю статус…','ok');
-apiCall.withSuccessHandler(function(j){
+apiCall('setStatusWithHistory', [AUTH?AUTH.token:null,k,s.shop,s.lvl,cust], function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){
@@ -1185,10 +1189,10 @@ else buildStatusModal();
 build();
 if(curDay!==null)buildModal();
 } else setMsg(r.msg||'Не удалось изменить статус','err');
-}).withFailureHandler(function(err){
+}, function(err){
 SAVING[k]=false;
 setMsg('Ошибка: '+(err&&err.message||err),'err');
-}).setStatusWithHistory(AUTH?AUTH.token:null,k,s.shop,s.lvl,cust);
+})
 }
 function cancelPhotoPrompt(){
 document.getElementById('ppov').className='overlay';
@@ -1223,7 +1227,7 @@ var k=WZ.k, o=OS_LIST[WZ.idx].o;
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Возвращаю статус…','ok');
-apiCall.withSuccessHandler(function(j){
+apiCall('backStatus', [AUTH?AUTH.token:null,k,s.shop,o.customer||''], function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){
@@ -1241,8 +1245,7 @@ for(var i=0;i<steps.length;i++){if(steps[i].shop===s.shop&&steps[i].lvl===s.lvl)
 WZ.cur=Math.min(pos,steps.length-1);
 buildStatusModal();
 } else setMsg(r.msg||'Не удалось вернуть статус','err');
-}).withFailureHandler(function(err){SAVING[k]=false;setMsg('Ошибка: '+(err&&err.message||err),'err');})
-.backStatus(AUTH?AUTH.token:null,k,s.shop,o.customer||'');
+}, function(err){SAVING[k]=false;setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 function wizDone(){
 if(!WZ)return;
@@ -1254,13 +1257,12 @@ function applyDone(k,cust){
 if(SAVING[k])return;
 SAVING[k]=true;
 setMsg('Сохраняю…','ok');
-apiCall.withSuccessHandler(function(j){
+apiCall('setDone', [AUTH?AUTH.token:null,k,cust], function(j){
 SAVING[k]=false;
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){ST[k]=r.st;setMsg('','');closeStatusModal();build();if(curDay!==null)buildModal();}
 else setMsg(r.msg||'Не удалось отметить накрытым в зале','err');
-}).withFailureHandler(function(err){SAVING[k]=false;setMsg('Ошибка: '+(err&&err.message||err),'err');})
-.setDone(AUTH?AUTH.token:null,k,cust);
+}, function(err){SAVING[k]=false;setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 function closeStatusModal(){document.getElementById('svov').className='overlay';WZ=null;}
 
@@ -1286,11 +1288,11 @@ var boxes=document.querySelectorAll('#rbody input[type="checkbox"]');
 var parts=[];
 boxes.forEach(function(b){if(b.checked&&b.value!=='fin')parts.push(b.value);});
 if(!parts.length){closeReset();return;}
-apiCall.withSuccessHandler(function(j){
+apiCall('resetOrder', [AUTH?AUTH.token:null,k,parts], function(j){
 var r; try{r=JSON.parse(j);}catch(err){setMsg('Ошибка: '+err.message,'err');return;}
 if(r.ok){ST[k]=r.st;setMsg('Статусы сброшены','ok');build();buildModal();}
 closeReset();
-}).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');closeReset();}).resetOrder(AUTH?AUTH.token:null,k,parts);
+}, function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');closeReset();})
 }
 
 // фото
@@ -1322,7 +1324,7 @@ shop=PENDING.step?PENDING.step.shop:'';
 via=PENDING.type==='done'?'done':'set';
 }
 setMsg('Загружаю фото…','ok');
-apiCall.withSuccessHandler(function(arr){
+apiCall('uploadPhoto', [AUTH?AUTH.token:null,k,data,name,via,shop,e.o.customer||''], function(arr){
 setMsg('','');
 PHOTOS[k]=JSON.parse(arr);
 if(PENDING){
@@ -1333,29 +1335,29 @@ else applyStep(k,p.step,e.o.customer||'');
 }
 buildModal();
 build();
-}).withFailureHandler(function(err){setMsg('Ошибка загрузки фото: '+(err&&err.message||err),'err');}).uploadPhoto(AUTH?AUTH.token:null,k,data,name,via,shop,e.o.customer||'');
+}, function(err){setMsg('Ошибка загрузки фото: '+(err&&err.message||err),'err');})
 }
 function delPhoto(idx,id,e){
 if(e)e.stopPropagation();
 if(!can('fullAccess'))return;
 if(!confirm('Удалить это фото?'))return;
 var k=key(OS_LIST[idx].o);
-apiCall.withSuccessHandler(function(arr){
+apiCall('deletePhoto', [AUTH?AUTH.token:null,k,id], function(arr){
 PHOTOS[k]=JSON.parse(arr); buildModal(); build();
-}).withFailureHandler(function(err){setMsg('Ошибка удаления: '+err,'err');}).deletePhoto(AUTH?AUTH.token:null,k,id);
+}, function(err){setMsg('Ошибка удаления: '+err,'err');})
 }
 function reqPhotoDel(idx,id,e){
 if(e)e.stopPropagation();
 var k=key(OS_LIST[idx].o);
-apiCall.withSuccessHandler(function(){
+apiCall('requestPhotoDelete', [AUTH?AUTH.token:null,k,id,OS_LIST[idx].o.customer||''], function(){
 setMsg('Запрос на удаление отправлен администратору','ok');
-}).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).requestPhotoDelete(AUTH?AUTH.token:null,k,id,OS_LIST[idx].o.customer||'');
+}, function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 
 // ===== пользователи и роли (только администратор) =====
 function openUsers(){
 if(ME.role!=='admin'){setMsg('Управление пользователями доступно только администратору','err');return;}
-apiCall.withSuccessHandler(function(j){
+apiCall('getUsers', [AUTH?AUTH.token:null], function(j){
 var users; try{users=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 USERS=users;
 var pend=[], rest=[];
@@ -1382,26 +1384,26 @@ h+='</div></div>';
 document.getElementById('mtitle').textContent='Пользователи и роли';
 document.getElementById('mbody').innerHTML=h;
 document.getElementById('ov').className='overlay on';
-}).withFailureHandler(function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');}).getUsers(AUTH?AUTH.token:null);
+}, function(e){setMsg('Ошибка: '+(e&&e.message||e),'err');})
 }
 function saveRole(email){
 var sel=document.getElementById('rl_'+email.replace(/[^a-z0-9]/gi,'_'));
 if(!sel)return;
-apiCall.withSuccessHandler(function(j){
+apiCall('setUserRole', [AUTH?AUTH.token:null,email,sel.value], function(j){
 var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
 if(r.ok){USERS=r.users;setMsg('Роль назначена','ok');openUsers();}
-}).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).setUserRole(AUTH?AUTH.token:null,email,sel.value);
+}, function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 function blockUser(email){
-apiCall.withSuccessHandler(function(j){
+apiCall('toggleBlock', [AUTH?AUTH.token:null,email], function(j){
 try{USERS=JSON.parse(j);openUsers();}catch(e){}
-}).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).toggleBlock(AUTH?AUTH.token:null,email);
+}, function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 function delUser(email){
 if(!confirm('Удалить пользователя '+email+' из списка?'))return;
-apiCall.withSuccessHandler(function(j){
+apiCall('deleteUser', [AUTH?AUTH.token:null,email], function(j){
 try{USERS=JSON.parse(j);openUsers();}catch(e){}
-}).withFailureHandler(function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');}).deleteUser(AUTH?AUTH.token:null,email);
+}, function(err){setMsg('Ошибка: '+(err&&err.message||err),'err');})
 }
 
 load();
