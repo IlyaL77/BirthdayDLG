@@ -987,6 +987,7 @@ h+='<div class="money'+(warn?' bad':'')+'">'+(warn?'<span class="wex">⚠️</sp
 if(warn)h+='<div class="money bad">Расхождение: '+fmtMoney(Math.abs(o.totalVal-o.paidVal))+' руб. (оплачено '+(o.paidVal>o.totalVal?'больше':'меньше')+' итога)</div>';
 }
 } else {
+if(o.customer)h+='<div class="f">Имя заказчика: '+esc(o.customer)+'</div>';
 if(o.phone){
 var masked=o.phone.indexOf('*')!==-1;
 h+='<div class="f">Телефон: '+(masked?esc(o.phone):('<a href="tel:'+o.phone+'">'+esc(o.phone)+'</a>'))+'</div>';
