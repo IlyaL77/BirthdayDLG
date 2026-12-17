@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>План мероприятий</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;background:#f7f1e8;margin:0;padding:16px;color:#3a2f25}
@@ -220,7 +221,7 @@ h1{font-size:18px;padding-right:52px}
 <div class="stat" id="stat"></div>
 </div>
 <div class="cal" id="cal"></div>
-<div style="margin-top:8px;font-size:11px;color:#b09a7e"><span class="live" id="livedot"></span>обновляется автоматически каждые 15 секунд · версия скрипта 2026.12.17-06</div>
+<div style="margin-top:8px;font-size:11px;color:#b09a7e"><span class="live" id="livedot"></span>обновляется автоматически каждые 15 секунд · версия скрипта: 2026.12.17-07</div>
 </div>
 <div id="gate" style="display:none"></div>
 <div class="overlay" id="ov" onclick="if(event.target===this)closeModal()">
@@ -301,8 +302,8 @@ h1{font-size:18px;padding-right:52px}
 <div class="toasts" id="toasts"></div>
 <input type="file" id="fileinp" accept="image/*" style="display:none" onchange="handleFile(this.files[0])">
 <script>
-
 var API_URL='https://script.google.com/macros/s/AKfycbw-lnLXcFrIeNeO6AlhmCWSsWWJ3k4VdpjwtTU3a4-qK6L5nbpO4j7kjxgTW9bzhOqTew/exec';
+var TG_BOT_LINK='https://t.me/ИМЯ_ВАШЕГО_БОТА'; // ← замените на ссылку вашего бота
 function apiCall(action, args, onOk, onErr){
   fetch(API_URL, {method:'POST', body:JSON.stringify({action:action, args:args||[]})})
     .then(function(r){return r.json();})
@@ -371,7 +372,7 @@ function ensureAudio(){
 document.addEventListener('click',function(){ensureAudio();});
 function initSound() {
     try {
-        if (!API_URL) return;
+        if(!API_URL)return;
         apiCall('getSoundB64',[],function(b) {
             if (b && b.length > 100) {
                 SOUND_SOURCES.unshift('data:audio/mpeg;base64,' + b);
@@ -439,7 +440,7 @@ function sysNotify(n) {
         console.log("Попытка показать уведомление:", n);
         new Notification(n.text, {
             body: fmtTs(n.ts),
-            
+            icon: 'favicon.png'
         });
     } catch (e) {
         console.error("Ошибка при отправке уведомления:", e);
@@ -633,12 +634,12 @@ function openProfile(){
 var h='<div class="f"><b>Уровень доступа:</b> '+esc(accessLevelText())+'</div>';
 h+='<div style="margin-top:10px"><b style="font-size:13px">ФИО</b>'+
 '<input id="pfname" type="text" value="'+esc(ME.name||'')+'" placeholder="Ваше ФИО" style="width:100%;padding:8px;border:1px solid #d8c9b5;border-radius:8px;box-sizing:border-box;margin-top:6px">'+
-'<div style="margin-top:8px"><b style="font-size:13px">Ник в Telegram</b>'+
-'<input id="pftg" type="text" value="'+esc(ME.tg||'')+'" placeholder="@ваш_ник" style="width:100%;padding:8px;border:1px solid #d8c9b5;border-radius:8px;box-sizing:border-box;margin-top:6px">'+
-'<div style="margin-top:8px"><button class="btnp" onclick="saveTg()">Сохранить ник Telegram</button></div>'+
-'<div class="gerr" id="pfgerr"></div></div>'+
 '<div style="margin-top:8px"><button class="btnp" onclick="saveName()">Сохранить ФИО</button></div>'+
 '<div class="gerr" id="pfnerr"></div></div>';
+h+='<div style="margin-top:12px;border-top:1px dashed #d8c9b5;padding-top:10px"><b style="font-size:13px">Ник в Telegram</b>'+
+'<input id="pftg" type="text" value="'+esc(ME.tg||'')+'" placeholder="@ваш_ник" style="width:100%;padding:8px;border:1px solid #d8c9b5;border-radius:8px;box-sizing:border-box;margin-top:6px">'+
+'<div style="margin-top:8px"><button class="btnp" onclick="saveTg()">Сохранить ник Telegram</button></div>'+
+'<div class="gerr" id="pfgerr"></div></div>';
 if(ME.email)h+='<div class="f" style="margin-top:10px"><b>Почта:</b> '+esc(ME.email)+'</div>';
 if(ME.role==='admin'){
 h+='<p style="font-size:13px;color:#8a7a66;margin-top:10px">Вы вошли как администратор. Пароль администратора задаётся в коде скрипта (переменная ADMIN_PASS).</p>';
@@ -666,15 +667,31 @@ meBar();
 },function(e){err.textContent='Ошибка: '+(e&&e.message||e);});
 }
 function saveTg(){
-var nick=document.getElementById('pftg').value.trim();
-var err=document.getElementById('pfgerr');
-err.style.color='';
-apiCall('saveMyTg', [AUTH?AUTH.token:null,nick], function(j){
-var r; try{r=JSON.parse(j);}catch(e){setMsg('Ошибка: '+e.message,'err');return;}
-if(!r.ok){err.textContent=r.msg||'';return;}
-ME.tg=nick;
-err.style.color='#1a6b2a'; err.textContent='Ник сохранён';
-}, function(e){err.textContent='Ошибка: '+(e&&e.message||e);})
+  var nick=document.getElementById('pftg').value.trim();
+  var err=document.getElementById('pfgerr');
+  err.style.color='';
+  apiCall('saveMyTg',[AUTH?AUTH.token:null,nick],function(j){
+    var r; try{r=JSON.parse(j);}catch(e){err.textContent='Ошибка: '+e.message;return;}
+    if(!r.ok){err.textContent=r.msg||'';return;}
+    ME.tg=nick;
+    err.style.color='#1a6b2a'; err.textContent='Ник сохранён';
+    showTgBotModal();
+  },function(e){err.textContent='Ошибка: '+(e&&e.message||e);});
+}
+function showTgBotModal(){
+  var old=document.querySelector('.tgov'); if(old)old.remove();
+  var ov=document.createElement('div');
+  ov.className='overlay on tgov';
+  ov.style.zIndex='95';
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+  ov.innerHTML='<div class="modal" style="max-width:420px;text-align:center">'+
+    '<h3>✈️ Последний шаг</h3>'+
+    '<p style="font-size:14px;line-height:1.5">Напишите боту в Telegram вашу <b>электронную почту</b>, используемую при регистрации в приложении.</p>'+
+    '<p style="font-size:12px;color:#8a7a66">Это нужно сделать один раз — бот запомнит вас и начнёт присылать уведомления о заказах.</p>'+
+    '<div style="margin-top:12px"><button class="btnp" onclick="window.open(\''+TG_BOT_LINK+'\',\'_blank\')">Перейти в бот</button>'+
+    '<button class="rst" onclick="this.closest(\'.tgov\').remove()">Закрыть</button></div>'+
+    '</div>';
+  document.body.appendChild(ov);
 }
 function savePass(){
 var o=document.getElementById('pfold').value, n1=document.getElementById('pfnew').value, n2=document.getElementById('pfnew2').value;
