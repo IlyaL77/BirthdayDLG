@@ -758,7 +758,7 @@ fullTimer=setInterval(function(){
 if(document.visibilityState!=='visible')return;
 if(!ME||['guest','pending','blocked'].indexOf(ME.role)!==-1)return;
 fullReload();
-},300000);
+},30000);
 }
 function fullReload(){
 if(!API_URL)return;
