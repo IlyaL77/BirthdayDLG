@@ -910,10 +910,10 @@ os.slice(0,3).forEach(function(o){
 var st=ST[key(o)]||{};
 var warn=can('seeMoney')&&moneyMismatch(o);
 var isNew=canAnyStatus()&&isNewOrder(st);
-h+='<div class="card'+(warn?' moneywarn':'')+'">'+(warn?'<span style="color:#a11;font-weight:bold">⚠️ </span>':'')+(o.moved?'<span class="mv">'+(o.moveTo?'→ '+fmtMT(o):'→ перенос')+'</span> ':'')+esc(o.customer||'заказ')+(isNew?'<span class="newstat">новый</span>':badgesOf(o))+'</div>';
+h+='<div class="card'+(warn?' moneywarn':'')+'">'+(warn?'<span style="color:#a11;font-weight:bold">⚠️ </span>':'')+(o.moved?'<span class="mv">'+(o.moveTo?'→ '+fmtMT(o):'→ перенос')+'</span> ':'')+esc(o.orderNum?('№ '+o.orderNum):(o.customer||'заказ'))+(isNew?'<span class="newstat">новый</span>':badgesOf(o))+'</div>';
 });
 gs.slice(0,Math.max(0,3-os.length)).forEach(function(o){
-h+='<div class="card movedc">↩ перенесён с '+fmtO(o)+' · '+esc(o.customer||'заказ')+badgesOf(o)+'</div>';
+h+='<div class="card movedc">↩ перенесён с '+fmtO(o)+' · '+esc(o.orderNum?('№ '+o.orderNum):(o.customer||'заказ'))+badgesOf(o)+'</div>';
 });
 if(os.length+gs.length>3)h+='<div class="more">+ '+(os.length+gs.length-3)+' ещё…</div>';
 h+='</div>';
