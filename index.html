@@ -898,7 +898,7 @@ DATA.forEach(function(o){if(o.y===Y&&o.m===M){tot+=(o.totalVal||0);pay+=(o.paidV
 var diff=Math.round((tot-pay)*100)/100;
 var diffTxt='';
 if(Math.abs(diff)>0.009){
-  diffTxt=' · <b>Расхождение суммы: '+fmtMoney(Math.abs(diff))+' руб.</b> ('+(diff>0?'сумма по заказам больше, чем принято оплат':'принято оплат больше, чем сумма по заказам')+')';
+  diffTxt=' · <b>Расхождение суммы: '+fmtMoney(Math.abs(diff))+' руб.</b> ('+(diff>0?'оплачено < чем сумма всех заказов':'оплачено > чем сумма принятых заказов')+')';
 }
 sb.style.display='';
 document.getElementById('stMoney').innerHTML='Итого принято '+cnt+' заказов на сумму: <b>'+fmtMoney(tot)+' руб.</b> · Принято оплат на сумму: <b>'+fmtMoney(pay)+' руб.</b>'+diffTxt;
